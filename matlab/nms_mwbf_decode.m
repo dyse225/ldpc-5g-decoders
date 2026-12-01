@@ -14,11 +14,16 @@ function [x_hat, success, info] = nms_mwbf_decode(llr, H, opts)
 %     H    - проверочная матрица M x N (sparse или full, 0/1)
 %     opts - структура (все поля необязательны):
 %        .alpha_nms  коэффициент нормализации NMS            (0.75)
-%        .I_nms      iter_max1: итераций NMS                 (3, как в статье)
-%        .I_mwbf     iter_max2: итераций MWBF                (2; в Fig.5 статьи
-%                    общий бюджет 5 итераций; для практики можно 20-50)
+%        .I_nms      iter_max1: итераций NMS                 (3)
+%        .I_mwbf     iter_max2: итераций MWBF                (2)
+%                    ВАЖНО: в разд. 4 статьи указаны lmax = 5 для NMS, 3 для
+%                    предложенного алгоритма и 50 для MWBF/IMWBF; разбивка
+%                    гибрида на NMS + MWBF там однозначно не задана. Значения
+%                    3 и 2 - допущение этой реализации, подбирайте под задачу.
 %        .alpha_w    коэффициент alpha в MWBF, подбирается экспериментально (0.5)
-%        .n_flip     сколько бит переворачивать за итерацию  (1, как в статье)
+%        .n_flip     сколько бит переворачивать за итерацию  (1)
+%        .punctured  индексы (или логическая маска N x 1) выколотых бит,
+%                    исключаемых из min при расчёте y_m^min        ([] = формула статьи)
 %
 %   Выход:
 %     x_hat   - жёсткое решение N x 1 (0/1)
@@ -33,6 +38,7 @@ function [x_hat, success, info] = nms_mwbf_decode(llr, H, opts)
     I_mwbf    = getopt(opts, 'I_mwbf',    2);
     alpha_w   = getopt(opts, 'alpha_w',   0.5);
     n_flip    = getopt(opts, 'n_flip',    1);
+    punctured = getopt(opts, 'punctured', []);
 
     H   = sparse(double(H ~= 0));
     llr = llr(:);
@@ -96,27 +102,38 @@ function [x_hat, success, info] = nms_mwbf_decode(llr, H, opts)
     % (LLR отличается от y только положительным масштабом, alpha_w от него не зависит)
     y = abs(llr);
 
-    % y_m^min = min_{n in V(m)} |y_n|   (постоянен, считаем один раз)
-    w = accumarray(chk, y(var), [M 1], @min);
+    % y_m^min = min_{n in V(m)} |y_n|   (формула (5); постоянен, считаем один раз)
+    % По умолчанию (opts.punctured пуст) это ровно формула статьи.
+    % Для 5G NR: у выколотых битов LLR = 0, и в BG2 каждая проверка содержит
+    % хотя бы один такой бит -> все w_m = 0, метрика вырождается в -alpha*|y_n|.
+    % Поэтому выколотые позиции можно исключить из минимума (opts.punctured).
+    y_w = y;
+    if ~isempty(punctured)
+        mask = false(N, 1);
+        mask(punctured) = true;                   % индексы или логическая маска
+        y_w(mask) = inf;
+    end
+    w = accumarray(chk, y_w(var), [M 1], @min);
+    w(isinf(w)) = 0;                              % проверка из одних исключённых бит
 
+    syn = mod(H * x_hat, 2);                      % после NMS синдром уже ненулевой
     for it = 1:I_mwbf
-        info.iter_mwbf = it;
-
-        syn = mod(H * x_hat, 2);                  % M x 1
-        if ~any(syn)
-            success = true; info.stage = 2; return;
-        end
-
         % формула (6) статьи: E_n = sum_{m in C(n)} (2*S_m - 1)*y_m^min - alpha*|y_n|
         En = H' * ((2 * syn - 1) .* w) - alpha_w * y;
 
         % переворачиваем n_flip бит с МАКСИМАЛЬНЫМ E_n (формула (4))
         [~, idx] = maxk(En, n_flip);
         x_hat(idx) = 1 - x_hat(idx);
+
+        % счётчик растёт сразу после инверсии, до проверки синдрома
+        info.iter_mwbf = it;
+        syn = mod(H * x_hat, 2);
+        if ~any(syn)
+            success = true; info.stage = 2; return;
+        end
     end
 
-    success = ~any(mod(H * x_hat, 2));
-    if success, info.stage = 2; end
+    success = false;
 end
 
 function v = getopt(s, name, default)
@@ -134,5 +151,8 @@ end
 %   % [x_hat, ok, info] = nms_mwbf_decode(llr, H, struct('I_nms',5,'I_mwbf',30));
 %
 % Для 5G NR: перед декодированием подставьте нулевые LLR на пунктурированные
-% столбцы (первые 2Z) и большие положительные LLR на фиктивные (filler) биты.
+% столбцы (первые 2Z) и большие положительные LLR на фиктивные (filler) биты,
+% и передайте выколотые позиции в opts.punctured (например 1:2*Z), иначе
+% в BG2 все веса y_m^min обнулятся (см. комментарий в этапе 2).
+%   opts = struct('I_nms',3,'I_mwbf',2,'punctured',1:2*Z);
 % =========================================================================
