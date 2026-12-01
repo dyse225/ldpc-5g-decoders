@@ -20,11 +20,12 @@ p.EbN0dB = 0:0.25:2;          % Eb/N0 на информационный бит, 
 p.algorithm   = 'bp';         % 'bp' | 'layered-bp' | 'norm-min-sum' | 'offset-min-sum'
                               % | 'bit-flip' (ldpc_bitflip_decode, порт C-кода PHBF)
                               % | 'wbf' (ldpc_wbf_decode, порт WBF/MWBF из AFF3CT)
+                              % | 'trsbf' (двухэтапный выбор одного бита)
 p.maxIter     = 50;
 p.scaling     = 0.75;         % alpha для norm-min-sum
 p.offset      = 0.5;          % beta для offset-min-sum
 p.termination = 'early';      % 'early' (синдром = 0) | 'max'
-p.trsbfThreshold = 5; % Addi LDPC1 threshold; tune separately for NR.
+p.trsbfThreshold = 5; % абсолютный порог TRSBF для LDPC1 (73,45), для NR подбирается отдельно.
 p.bfRule      = 'gallager';   % bit-flip: 'gallager' | 'phbf' (как в оригинале)
 p.bfOnFail    = 'final';      % bit-flip при неудаче: 'final' (итоговое состояние)
                               % | 'channel' (решение канала, как в оригинале)

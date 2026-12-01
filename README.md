@@ -1,6 +1,6 @@
 # LDPC
 
-Моделирование декодеров LDPC в MATLAB. Код 5G NR (BG2, Zc = 52, K = 520, R = 1/2), BPSK/QPSK/16-QAM, канал AWGN.
+Моделирование декодеров LDPC в MATLAB. Базовый запуск использует BG2, Zc = 52, K = 520, R = 1/2, BPSK и AWGN. Общая модель также поддерживает BG1, QPSK, 16-QAM, 64-QAM и релеевский канал.
 
 Нужно: MATLAB R2025b, Communications Toolbox, 5G Toolbox.
 
@@ -8,14 +8,14 @@
 
 ## Как запускать
 
-Все скрипты лежат в `matlab/`. Результаты (графики и .mat) сохраняются в `matlab/results/`.
+Базовые скрипты лежат в `matlab/` и сохраняют результаты в `matlab/results/`. Командные эксперименты и их результаты лежат в [matlab/experiments](matlab/experiments).
 
 ```matlab
 cd matlab
 run_e1_algorithms      % BP, layered BP, NMS, OMS
 ```
 
-Одна точка считается до 100 ошибочных кадров (лимит `p.maxFrames = 1e6`), поэтому полный прогон идёт долго, около часа. Для пробы ставьте `p.maxFrames = 2e4`.
+Одна точка считается до 100 ошибочных кадров (лимит `p.maxFrames = 1e6`), поэтому время прогона зависит от декодера и диапазона Eb/N0. Для пробы ставьте `p.maxFrames = 2e4`.
 
 ## Как сделать свой эксперимент
 
@@ -35,14 +35,19 @@ ldpc_plot_results(r, {'NMS 0.8'}, 'NMS');
 
 | Параметр | Значения |
 |---|---|
-| `p.algorithm` | `'bp'`, `'layered-bp'`, `'norm-min-sum'`, `'offset-min-sum'`, `'bit-flip'`, `'wbf'` |
+| `p.algorithm` | `'bp'`, `'layered-bp'`, `'norm-min-sum'`, `'offset-min-sum'`, `'bit-flip'`, `'wbf'`, `'trsbf'` |
 | `p.bgn`, `p.Zc` | базовый граф 1 или 2 и размер подъёма; K = 22·Zc для BG1, 10·Zc для BG2 |
 | `p.rate` | скорость кода |
 | `p.modulation` | `'bpsk'`, `'qpsk'`, `'16qam'`, `'64qam'` |
-| `p.maxIter` | максимум итераций |
+| `p.channel` | `'awgn'` или `'rayleigh'` (независимые замирания на символ, коэффициент канала известен приёмнику) |
+| `p.maxIter` | максимум итераций для BP, min-sum, BF и TRSBF |
+| `p.bfRule`, `p.bfOnFail` | правило BF (`'gallager'` или `'phbf'`) и выход при неудаче (`'final'` или `'channel'`) |
+| `p.bfThreshold`, `p.bfMaxFlips` | для Gallager BF отступ от максимума нарушенных проверок и ограничение числа инверсий за шаг |
+| `p.wbfAlpha`, `p.wbfMaxFlips` | при `'wbf'` коэффициент 0 задаёт WBF, положительный — MWBF. Лимит инверсий по умолчанию 300 |
+| `p.trsbfThreshold` | абсолютный порог числа нарушенных проверок. Значение 5 взято для кода (73,45) из статьи |
 | `p.scaling` | α для NMS |
 | `p.offset` | β для OMS |
-| `p.termination` | `'early'` — останов по нулевому синдрому, `'max'` — всегда до maxIter |
+| `p.termination` (встроенные декодеры) | `'early'` — останов по нулевому синдрому, `'max'` — всегда до maxIter |
 | `p.EbN0dB` | точки по Eb/N0 |
 | `p.minFrameErrors`, `p.maxFrames` | когда заканчивать точку |
 
@@ -62,6 +67,15 @@ ldpc_plot_results(res, {'5 итер.', '10 итер.', '50 итер.'}, 'NMS');
 - `run_e2_iterations.m` — влияние числа итераций
 - `run_e3_minsum_params.m` — подбор α и β
 - `plot_bg2_degrees.m` — базовый граф BG2 со степенями столбцов
+
+## Реализации из экспериментов
+
+| Возможность | Где запускать |
+|---|---|
+| Min-Sum с квантованием входных LLR. `p.llrBits` задаёт разрядность, `p.llrSat` — уровень насыщения. Внутренние сообщения остаются вещественными | [simulate_quantized](matlab/experiments/matvey/simulate_quantized.m) |
+| 256-QAM для BG1 и BG2 | [Расширенный симулятор и пример запуска](matlab/experiments/matvey/qam256_bg1_bg2/README.md) |
+| Собственный Layered BP. `p.layerOrder` задаёт прямой, обратный обход, сортировку по степени или явную перестановку слоёв | [Эксперименты с порядком слоёв](matlab/experiments/vova/README.md) |
+| TRSBF в общей модели и проверка на коде (73,45) | [Запуск и сравнение со статьёй](matlab/experiments/trsbf/README.md) |
 
 ## Источники кода
 
