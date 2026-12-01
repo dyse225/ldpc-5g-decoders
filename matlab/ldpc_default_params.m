@@ -24,6 +24,7 @@ p.maxIter     = 50;
 p.scaling     = 0.75;         % alpha для norm-min-sum
 p.offset      = 0.5;          % beta для offset-min-sum
 p.termination = 'early';      % 'early' (синдром = 0) | 'max'
+p.trsbfThreshold = 5; % Addi LDPC1 threshold; tune separately for NR.
 p.bfRule      = 'gallager';   % bit-flip: 'gallager' | 'phbf' (как в оригинале)
 p.bfOnFail    = 'final';      % bit-flip при неудаче: 'final' (итоговое состояние)
                               % | 'channel' (решение канала, как в оригинале)
