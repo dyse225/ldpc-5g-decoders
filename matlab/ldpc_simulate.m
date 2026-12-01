@@ -35,7 +35,7 @@ if isCoded
         error('ldpc_simulate:rate', 'R = %g ниже материнской скорости кода', p.rate);
     end
     codeName = sprintf('5G NR BG%d Zc=%d K=%d R=%g', p.bgn, p.Zc, K, K/E);
-    isBitFlip = any(strcmp(p.algorithm, {'bit-flip', 'wbf'}));
+    isBitFlip = any(strcmp(p.algorithm, {'bit-flip', 'wbf', 'trsbf'}));
     if isBitFlip
         Hbf = nr_ldpc_pcm(p.bgn, p.Zc, E);   % свой декодер работает с явной H
     else
@@ -105,7 +105,9 @@ for iPt = 1:nPts
             if isBitFlip
                 % слово для Hbf: [2*Zc выколотых бит; E переданных]
                 llrBf = [zeros(2*p.Zc, B); llr];
-                if strcmp(p.algorithm, 'wbf')
+                if strcmp(p.algorithm, 'trsbf')
+                    [uHat, iters] = ldpc_trsbf_decode(llrBf, Hbf, K, p.maxIter, p.trsbfThreshold);
+                elseif strcmp(p.algorithm, 'wbf')
                     [uHat, iters] = ldpc_wbf_decode(llrBf, Hbf, K, p.wbfMaxFlips, p.wbfAlpha, true);
                 else
                     [uHat, iters] = ldpc_bitflip_decode(llrBf, Hbf, K, p.maxIter, ...

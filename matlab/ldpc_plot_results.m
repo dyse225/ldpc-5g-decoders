@@ -22,26 +22,27 @@ if strcmp(opts.layout, 'column') && isfield(opts, 'xbreak')
 end
 markers = {'o', 's', 'd', '^', 'v', '>', '<', 'p', 'h'};
 
+nPanels = 2 + isfield(results, 'avgIter');
 if strcmp(opts.layout, 'column')
     fig = figure('Color', 'w', 'Position', [50 50 1600 1000]);
-    tl = tiledlayout(fig, 3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+    tl = tiledlayout(fig, nPanels, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
     lw = 2; ms = 7; fs = 14;
 else
     fig = figure('Color', 'w', 'Position', [100 100 1200 380]);
-    tl = tiledlayout(fig, 1, 3, 'TileSpacing', 'compact');
+    tl = tiledlayout(fig, 1, nPanels, 'TileSpacing', 'compact');
     lw = 1.3; ms = 6; fs = 10;
 end
 if ~isempty(titleStr), title(tl, titleStr, 'FontSize', fs + 2); end
 
-ax = gobjects(1, 3);
+ax = gobjects(1, nPanels);
 ylab = {'BER', 'FER', 'Ср. число итераций'};
-for k = 1:3
+for k = 1:nPanels
     ax(k) = nexttile(tl);
     hold(ax(k), 'on'); grid(ax(k), 'on'); box(ax(k), 'on');
     ylabel(ax(k), ylab{k});
     set(ax(k), 'FontSize', fs);
 end
-xlabel(ax(3), 'E_b/N_0, дБ');
+xlabel(ax(end), 'E_b/N_0, дБ');
 if strcmp(opts.layout, 'row')
     xlabel(ax(1), 'E_b/N_0, дБ'); xlabel(ax(2), 'E_b/N_0, дБ');
 end
@@ -59,7 +60,9 @@ for i = 1:numel(results)
     args = {['-' m], 'LineWidth', lw, 'MarkerSize', ms, 'DisplayName', labels{i}};
     plot(ax(1), r.EbN0dB(ok), berPlot(ok), args{:});
     plot(ax(2), r.EbN0dB(ok), ferPlot(ok), args{:});
-    plot(ax(3), r.EbN0dB(ok), r.avgIter(ok), args{:});
+    if nPanels == 3
+        plot(ax(3), r.EbN0dB(ok), r.avgIter(ok), args{:});
+    end
 end
 if strcmp(opts.layout, 'column')
     lg = legend(ax(1), 'Location', 'eastoutside');
