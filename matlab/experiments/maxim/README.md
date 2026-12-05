@@ -1,4 +1,6 @@
-# maxim: параметры NMS и OMS
+# Эксперименты Максима
+
+## Параметры NMS и OMS
 
 Подбор α для NMS, β для OMS и проверка влияния числа итераций.
 Используется общая `ldpc_simulate` и декодеры MATLAB `nrLDPCDecode`.
@@ -57,3 +59,29 @@ CSV — BER, FER, итерации и счётчики кадров и ошиб�
 
 Модель использует исходное упрощённое согласование скорости без
 filler-бит и битового перемежения.
+
+## TRSBF
+
+Условия те же: 5G NR BG2, Zc=52, K=520, R=1/2, BPSK, AWGN.
+Сетка Eb/N0 от 3 до 9 дБ с шагом 0,5 дБ. Используется командный
+`ldpc_trsbf_decode.m`. Максимум 300 итераций, по одной инверсии за итерацию.
+
+Из папки `matlab/experiments/maxim/` запустить по порядку:
+
+~~~matlab
+run_trsbf_thresholds
+run_trsbf_comparison
+~~~
+
+[Подбор порога](run_trsbf_thresholds.m) проверяет пороги от 1 до 9 на
+одних и тех же 1024 кадрах на точку. Порог выбирается по минимуму среднего
+log10(BER) по точкам.
+
+[Сравнение декодеров](run_trsbf_comparison.m) моделирует TRSBF с выбранным
+порогом на новой выборке из 4096 кадров на точку. Кривые BF, WBF и MWBF
+берутся из [сохранённого командного прогона](../dyse/results/bf_family.mat).
+
+| Исследование | Графики BER, FER и среднего числа итераций | Данные MATLAB |
+|---|---|---|
+| Подбор порога | [PNG](results/final/trsbf_thresholds.png) | [MAT](results/final/trsbf_thresholds.mat) |
+| TRSBF, BF, WBF и MWBF | [PNG](results/final/trsbf_comparison.png) | [MAT](results/final/trsbf_comparison.mat) |
