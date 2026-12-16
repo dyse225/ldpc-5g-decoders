@@ -35,9 +35,9 @@ if isCoded
         error('ldpc_simulate:rate', 'R = %g ниже материнской скорости кода', p.rate);
     end
     codeName = sprintf('5G NR BG%d Zc=%d K=%d R=%g', p.bgn, p.Zc, K, K/E);
-    isBitFlip = any(strcmp(p.algorithm, {'bit-flip', 'wbf', 'trsbf'}));
-    if isBitFlip
-        Hbf = nr_ldpc_pcm(p.bgn, p.Zc, E);   % свой декодер работает с явной H
+    usesMatrix = any(strcmp(p.algorithm, {'bit-flip', 'wbf', 'trsbf', 'ga-ms'}));
+    if usesMatrix
+        Hdec = nr_ldpc_pcm(p.bgn, p.Zc, E);   % свой декодер работает с явной H
     else
         decArgs = decoder_args(p);
     end
@@ -102,15 +102,18 @@ for iPt = 1:nPts
 
         if isCoded
             t0 = tic;
-            if isBitFlip
-                % слово для Hbf: [2*Zc выколотых бит; E переданных]
-                llrBf = [zeros(2*p.Zc, B); llr];
-                if strcmp(p.algorithm, 'trsbf')
-                    [uHat, iters] = ldpc_trsbf_decode(llrBf, Hbf, K, p.maxIter, p.trsbfThreshold);
+            if usesMatrix
+                % слово для Hdec: [2*Zc выколотых бит; E переданных]
+                llrDec = [zeros(2*p.Zc, B); llr];
+                if strcmp(p.algorithm, 'ga-ms')
+                    [uHat, iters] = ldpc_ga_ms_decode(llrDec, Hdec, p.Zc, K, ...
+                        p.maxIter, p.gaGamma, p.gaBeta, p.gaWidths, p.termination);
+                elseif strcmp(p.algorithm, 'trsbf')
+                    [uHat, iters] = ldpc_trsbf_decode(llrDec, Hdec, K, p.maxIter, p.trsbfThreshold);
                 elseif strcmp(p.algorithm, 'wbf')
-                    [uHat, iters] = ldpc_wbf_decode(llrBf, Hbf, K, p.wbfMaxFlips, p.wbfAlpha, true);
+                    [uHat, iters] = ldpc_wbf_decode(llrDec, Hdec, K, p.wbfMaxFlips, p.wbfAlpha, true);
                 else
-                    [uHat, iters] = ldpc_bitflip_decode(llrBf, Hbf, K, p.maxIter, ...
+                    [uHat, iters] = ldpc_bitflip_decode(llrDec, Hdec, K, p.maxIter, ...
                         p.bfRule, p.bfOnFail, p.bfThreshold, p.bfMaxFlips);
                 end
             else

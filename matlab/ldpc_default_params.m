@@ -21,6 +21,10 @@ p.algorithm   = 'bp';         % 'bp' | 'layered-bp' | 'norm-min-sum' | 'offset-m
                               % | 'bit-flip' (ldpc_bitflip_decode, порт C-кода PHBF)
                               % | 'wbf' (ldpc_wbf_decode, порт WBF/MWBF из AFF3CT)
                               % | 'trsbf' (двухэтапный выбор одного бита)
+                              % | 'ga-ms' (Generalized Adjusted Min-Sum)
+p.gaGamma = 3;                % число минимумов в GA-MS
+p.gaBeta = 0.1;               % поправка в (8) или (11)
+p.gaWidths = [];              % [] — double, иначе [B_VN B_CN B_f]
 p.maxIter     = 50;
 p.scaling     = 0.75;         % alpha для norm-min-sum
 p.offset      = 0.5;          % beta для offset-min-sum
