@@ -1,9 +1,18 @@
-function run_mwbf_curves_10k(bg,part)
+function run_mwbf_curves_10k(bg,part,extended)
+if nargin < 3, extended = false; end
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here,'..','..','..'));
 Zs = [24 52]; Ks = [528 520]; Z = Zs(bg); K = Ks(bg);
 E = 2*K; P = 2*Z; N = (bg==1)*66*Z + (bg==2)*50*Z;
 H = nr_ldpc_pcm(bg,Z,E); grid = 0.5:0.25:3.5;
+suffix = '';
+if extended==1
+    grid = 3.75:0.25:5;
+    suffix = '_high';
+elseif extended==2
+    grid = [2.8 2.85 2.9 2.95];
+    suffix = '_refine';
+end
 names = {'NMS_3','NMS3_MWBF2_a05','NMS3_WBF8_a0',...
     'NMS_5','NMS5_MWBF2_a05','NMS5_WBF8_a0'};
 allRows = cell(0,12); frames = 10240;
@@ -35,7 +44,7 @@ for db = grid(part:2:end)
     end
     T = cell2table(allRows,'VariableNames',{'BG','EbN0','Mode','Frames','FE','BE',...
         'FER','BER','Recovered','Spoiled','Z','K'});
-    writetable(T,fullfile(here,sprintf('curves10k_bg%d_part%d.csv',bg,part)));
+    writetable(T,fullfile(here,sprintf('curves10k_bg%d_part%d%s.csv',bg,part,suffix)));
     fprintf('BG%d %.2f dB FER %s\n',bg,db,mat2str(counts(:,1)'/frames,4));
 end
 end
